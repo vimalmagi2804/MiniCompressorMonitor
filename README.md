@@ -75,4 +75,4 @@ python gateway_simulator.py --url http://127.0.0.1:5000/collect
 
 ## 걸린 시간
 
-약 2 일
+약 3 일
