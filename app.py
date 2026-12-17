@@ -64,6 +64,7 @@ PAGE = """
     th { background: #f0f4f8; }
     .run  { color: #15803d; font-weight: bold; }
     .stop { color: #6b7280; font-weight: bold; }
+    tr.lost td { background: #fde68a; color: #1f2933; }
     tr.hot td { background: #dc2626; color: white; }
   </style>
 </head>
@@ -74,10 +75,12 @@ PAGE = """
   <table>
     <tr><th>게이트웨이</th><th>번호</th><th>상태</th><th>압력</th><th>온도</th><th>전력</th><th>마지막 수신</th></tr>
     {% for r in rows %}
-    <tr class="{{ 'hot' if r['discharge_temp'] >= high_temp else '' }}">
+    <tr class="{{ 'lost' if r['lost'] else 'hot' if r['discharge_temp'] >= high_temp else '' }}">
       <td>{{ r['gateway_id'] }}</td>
       <td>{{ r['slave_id'] }}</td>
-      {% if r['run_state'] == 1 %}
+      {% if r['lost'] %}
+      <td>⚠️ 통신 끊김</td>
+      {% elif r['run_state'] == 1 %}
       <td class="run">🟢 운전</td>
       {% else %}
       <td class="stop">⚪ 정지</td>
@@ -111,6 +114,13 @@ def dashboard():
         ORDER BY gateway_id, slave_id
     """).fetchall()
     conn.close()
+
+    rows = [dict(r) for r in rows]
+    now = datetime.now()
+    for r in rows:
+        last = datetime.fromisoformat(r["received_at"])
+        r["lost"] = (now - last).total_seconds() >= 30
+
     return render_template_string(PAGE, rows=rows, high_temp=HIGH_TEMP)
 
 
